@@ -4780,14 +4780,14 @@ rd_get_random_entry
 	move.w	_CUSTOM+VHPOSR,d0	; f(x)
 	mulu.w	_CUSTOM+VHPOSR,d0	; f(x)*a
 	move.w	_CUSTOM+VHPOSR,d1
-	swap	d1
-	move.b	_CIAA+CIATODLOW,d1
+	swap	d1			; high word: f(x)*a
+	move.b	_CIAA+CIATODLOW,d1	; high byte: CIATODLOW
 	lsl.w	#8,d1
 	move.b	_CIAB+CIATODLOW,d1	; b
 	add.l	d1,d0			; (f(x)*a)+b
 	and.l	#$0000ffff,d0		; only low word
 	divu.w	d2,d0			; f(x+1) = [(f(x)*a)+b]/mod rp_entries_number
-	swap	d0			; remainder of division = random offset
+	swap	d0			; division remainder = random offset
 	ext.l	d0
 	rts
 
@@ -6145,7 +6145,7 @@ rd_update_system_time_skip
 	move.l	d0,d1
 	ext.l	d0
 	add.l	d0,IO_size+TV_SECS(a1)
-	swap	d1			; remainder
+	swap	d1			; division remainder
 	mulu.w	#10000,d1		; convert to micro second
 	add.l	d1,IO_size+TV_MICRO(a1)
 	CALLLIBS DoIO
@@ -6604,18 +6604,18 @@ rp_start_quit
 ; no return value
 	CNOP 0,4
 rp_wait_rasterline
-	move.l	#$0001ff00,d2		; mask V0..8
+	move.l	#$0001ff00,d2		; mask V0..V8
 	subq.w	#1,d7			; loopend at false
 rp_wait_rasterline_loop1
-	move.w	VPOSR(a5),d0		; VPOSR/VHPOSR separate reads because of overflow bit V8
-	swap	d0
-	move.w	VHPOSR(a5),d0
-	and.l	d2,d0			; only bits V0..8
+	move.w	VPOSR(a5),d0		
+	swap	d0			; high word: VPOSR
+	move.w	VHPOSR(a5),d0		; low word: VHPOSR
+	and.l	d2,d0			; only V0..V8
 rp_wait_rasterline_loop2
-	move.w	VPOSR(a5),d1		; VPOSR/VHPOSR separate reads because of overflow bit V8
-	swap	d1
-	move.w	VHPOSR(a5),d1
-	and.l	d2,d1			; only bits V0..8
+	move.w	VPOSR(a5),d1
+	swap	d1			; high word: VPOSR
+	move.w	VHPOSR(a5),d1		; low word: VHPOSR
+	and.l	d2,d1			; only V0..V8
 	cmp.l	d1,d0			; still same rasterline ?
 	beq.s	rp_wait_rasterline_loop2
 	dbf	d7,rp_wait_rasterline_loop1
@@ -6712,7 +6712,7 @@ rp_dec_to_hex
 rp_dec_to_hex_loop
 	divu.w	d3,d1			; / hexadecimal base
 	move.l	d1,d2			; Result
-	swap	d2			; remainder of division
+	swap	d2			; division remainder
 	lsl.w	d4,d2			; adjust nibble
 	addq.b	#4,d4			; next nibble shift value
 	add.w	d2,d0			; set nibble
